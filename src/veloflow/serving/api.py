@@ -18,6 +18,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -37,6 +38,10 @@ from veloflow.serving.source import (
 )
 
 Horizon = Literal["15", "30", "60"]
+
+# Responses above this size are gzipped: ``/stations`` is about 1,500 stations
+# of JSON, and outbound traffic is the only thing the service is billed for.
+GZIP_MINIMUM_BYTES = 1_000
 
 
 class Counts(BaseModel):
@@ -123,6 +128,7 @@ def create_app(store: ForecastStore) -> FastAPI:
         version="0.1.0",
         description="Forecasts of Vélib' Métropole bikes and docks at 15, 30 and 60 minutes.",
     )
+    app.add_middleware(GZipMiddleware, minimum_size=GZIP_MINIMUM_BYTES)
 
     @app.exception_handler(ForecastsUnavailableError)
     async def unavailable(_: Request, error: ForecastsUnavailableError) -> JSONResponse:

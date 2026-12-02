@@ -233,3 +233,13 @@ def test_status_serves_the_monitoring_block() -> None:
         create_app(ForecastStore("x", reader=lambda _: document(datetime.now(UTC))))
     )
     assert without.get("/status").status_code == 404
+
+
+def test_large_responses_are_gzipped(client: TestClient) -> None:
+    # Outbound traffic is what Cloud Run bills: the OpenAPI schema is well
+    # above the threshold, the health check well below.
+    large = client.get("/openapi.json", headers={"Accept-Encoding": "gzip"})
+    small = client.get("/health", headers={"Accept-Encoding": "gzip"})
+
+    assert large.headers["content-encoding"] == "gzip"
+    assert "content-encoding" not in small.headers

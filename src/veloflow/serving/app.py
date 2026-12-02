@@ -891,9 +891,30 @@ def _about(st: Any, document: dict[str, Any]) -> None:
     st.html(about_html(document))
 
 
+def compress_static_assets() -> None:
+    """Let Streamlit gzip its own JavaScript bundles and the root page.
+
+    Streamlit serves ``/static/...`` and ``/`` uncompressed on purpose: it
+    expects a CDN in front to compress and cache them. Cloud Run has none, so
+    a first visit downloaded 3 to 7 MB (the map bundle alone is 3 MB) and
+    outbound traffic was the app's only cost. Gzip divides that by about four,
+    for a little CPU on first loads, which is negligible at this traffic.
+    Bundles stay cached by browsers for a year (``immutable``), as before.
+    """
+    from streamlit.web.server.starlette import starlette_gzip_middleware
+
+    def never_bypass(path: str, base_url: str = "") -> bool:
+        del path, base_url
+        return False
+
+    starlette_gzip_middleware._should_bypass_gzip = never_bypass
+
+
 def main() -> None:  # pragma: no cover - starts a server
     """Serve the app on ``$PORT`` (Cloud Run sets it), 8501 by default."""
     from streamlit.web import cli
+
+    compress_static_assets()
 
     sys.argv = [
         "streamlit",

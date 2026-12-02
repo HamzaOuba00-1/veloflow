@@ -155,9 +155,21 @@ Docker:
 | Build identity | Compute Engine default account, `roles/run.builder` only | same image | Cloud Build builds the image as this account; Google creates it with Editor on the project, removed by `harden_project.ps1` |
 | Other | | session affinity, 1 h timeout | A Streamlit session is a WebSocket held by one instance |
 
-Artifact Registry keeps the last two images (`infra/gcp/registry_cleanup.json`):
-0.5 GB is free and the image weighs a few hundred MB. CI builds the image on
-every push and checks that both services start.
+Artifact Registry keeps the last image only (`infra/gcp/registry_cleanup.json`):
+0.5 GB is free for the whole billing account, shared with other projects;
+keeping two images billed 0.69 GiB-month (0.02 USD) in November 2026. The image of the
+running revision is always the latest one. CI builds the image on every push and
+checks that both services start.
+
+Outbound traffic is the one Cloud Run cost that the free tier does not cover
+well: 1 GiB a month free towards North America, none towards Europe. In
+November 2026 it billed 0.15 USD (2.4 GiB), because Streamlit serves its
+JavaScript bundles uncompressed (it expects a CDN in front). Both services now
+gzip their responses: the web app turns Streamlit's compression back on for
+its bundles (`compress_static_assets` in `serving/app.py`) and the API gzips
+any response above 1 KB. Measured locally on 2 December 2026, a first visit
+went from 2.8 MB to 1.2 MB (home page) and from 7.0 MB to 2.4 MB (map page);
+browsers then keep the bundles for a year.
 
 ## Custom domain
 

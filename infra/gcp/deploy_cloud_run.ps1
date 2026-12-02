@@ -13,8 +13,9 @@
 
     Free-tier choices: us-east1, like the bucket (no inter-region traffic);
     no instance kept warm (min 0: the first visit after a quiet period waits a
-    few seconds); at most one instance each. The registry keeps the last two
-    images only (Artifact Registry: 0.5 GB free).
+    few seconds); at most one instance each. The registry keeps the last
+    image only: Artifact Registry gives 0.5 GB free for the whole billing
+    account, and two images of this project already exceeded it.
 
     Run from the repository root, after the changes are pushed to main.
 
@@ -97,7 +98,7 @@ if ($job) {
     }
 }
 
-Step "keep the last two images in $Repository" {
+Step "keep the last image only in $Repository" {
     Invoke-Gcloud artifacts repositories set-cleanup-policies $Repository `
         --project=$Project --location=$Region `
         --policy=infra/gcp/registry_cleanup.json --no-dry-run | Out-Null

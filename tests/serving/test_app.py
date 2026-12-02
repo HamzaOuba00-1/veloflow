@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from veloflow.serving.app import PAGES
+from veloflow.serving.app import PAGES, compress_static_assets
 
 APP = str(Path(__file__).parents[2] / "src" / "veloflow" / "serving" / "app.py")
 
@@ -341,3 +341,17 @@ def test_admin_page_shows_the_monitoring_block(
     assert "118 / 120" in html
     assert "Real accuracy" in html
     assert "Models in service" in html
+
+
+def test_static_bundles_are_compressed(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Streamlit leaves /static and / uncompressed for a CDN that Cloud Run does
+    # not have; the app turns compression back on before starting the server.
+    from streamlit.web.server.starlette import starlette_gzip_middleware as gzip
+
+    monkeypatch.setattr(gzip, "_should_bypass_gzip", gzip._should_bypass_gzip)
+    assert gzip._should_bypass_gzip("/static/js/index.js")
+
+    compress_static_assets()
+
+    assert not gzip._should_bypass_gzip("/static/js/index.js")
+    assert not gzip._should_bypass_gzip("/")
