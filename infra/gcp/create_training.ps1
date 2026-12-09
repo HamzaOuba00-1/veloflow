@@ -16,13 +16,16 @@
     - the VM's account (veloflow-publisher) may also write the data bucket and
       read the registry.
     - Cloud Run job veloflow-train (the image of veloflow-api, command
-      veloflow-retrain; 2 vCPU, 8 GiB, one hour at most, no retry).
+      veloflow-retrain; 4 vCPU, 16 GiB, one hour at most, no retry).
     - Cloud Scheduler job veloflow-train-weekly: Mondays 03:13 UTC.
     - the model now on the laptop (data/models) as the first champion, unless
       the registry already has one.
 
-    Free tier: about 20 minutes of a 2 vCPU job a week, 1 of the 3 free
-    Cloud Scheduler jobs, a few MB of storage in us-east1.
+    Free tier: about 20 minutes of a 4 vCPU, 16 GiB job a week (estimated
+    21,000 vCPU-seconds and 83,000 GiB-seconds a month), 1 of the 3 free
+    Cloud Scheduler jobs, a few MB of storage in us-east1. 8 GiB ran out of
+    memory once the training window reached three to four weeks of data
+    (30 November and 7 December 2026); Cloud Run needs 4 vCPU above 8 GiB.
 
     Run it after deploy_cloud_run.ps1, which builds the image with the job's
     command.
@@ -109,7 +112,7 @@ $image = gcloud run services describe veloflow-api --project=$Project --region=$
 if (-not $image) { throw "No image for veloflow-api: run deploy_cloud_run.ps1 first." }
 Step "deploy Cloud Run job $Job" {
     Invoke-Gcloud run jobs deploy $Job --project=$Project --region=$Region --image=$image `
-        --command=veloflow-retrain --service-account=$Trainer --cpu=2 --memory=8Gi `
+        --command=veloflow-retrain --service-account=$Trainer --cpu=4 --memory=16Gi `
         --task-timeout=3600 --max-retries=0 `
         --set-env-vars="VELOFLOW_DATA_URL=gs://$DataBucket,VELOFLOW_MODELS_URL=gs://$ModelsBucket" `
         --quiet

@@ -214,7 +214,7 @@ It creates the two private buckets, the job's identity (`veloflow-trainer`:
 reads the data bucket, writes the registry), the schedule's identity
 (`veloflow-scheduler`: may start the job, nothing else), gives the VM's
 account write access to the data bucket and read access to the registry,
-deploys the job (2 vCPU, 8 GiB, one hour at most, no retry), schedules it, and
+deploys the job (4 vCPU, 16 GiB, one hour at most, no retry), schedules it, and
 registers the model now in `data/models` as the first champion. Then add
 `VELOFLOW_DATA_URL` and `VELOFLOW_MODELS_URL` to `/etc/veloflow/veloflow.env`
 (template: `infra/vm/veloflow.env.example`) and run `setup.sh` again for the
@@ -251,9 +251,16 @@ gcloud run jobs executions list --job=veloflow-train --region=us-east1
 .\infra\gcp\rollback_model.ps1
 ```
 
-Free-tier budget: about 20 minutes of a 2 vCPU job a week (Cloud Run: 180,000
-vCPU-seconds free a month), 1 of the 3 free Cloud Scheduler jobs, about 25
-uploads a week to the data bucket, which deletes objects after 60 days.
+Free-tier budget: about 20 minutes of a 4 vCPU, 16 GiB job a week (estimated
+21,000 vCPU-seconds and 83,000 GiB-seconds a month; the jobs of November 2026
+were entirely covered by the free tier), 1 of the 3 free Cloud Scheduler jobs,
+about 25 uploads a week to the data bucket, which deletes objects after 60 days.
+
+The job first had 2 vCPU and 8 GiB. The runs of 30 November and 7 December
+2026 stopped after six to eight minutes with "The configured memory limit was
+reached": the training window (28 days at most) had grown to three and then
+four weeks of data, loaded at once. 16 GiB needs 4 vCPU on Cloud Run. The
+window is capped, so the memory needed no longer grows.
 
 ## Getting the data on the laptop
 
